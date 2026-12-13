@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>教師後台｜Python 程式實作測驗</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; color: #000; background: #f4f6f8; }
+  button, input, select { font: inherit; color: #000; }
+  button { cursor: pointer; border: 1px solid #333; background: #fff; border-radius: 6px; padding: 6px 14px; }
+  button.primary { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+  .hidden { display: none !important; }
+  .card { background: #fff; border: 1px solid #ccc; border-radius: 10px; padding: 18px; }
+  #login { max-width: 420px; margin: 80px auto; }
+  #login input { width: 100%; padding: 8px; border: 1px solid #333; border-radius: 6px; margin: 8px 0 12px; }
+  #loginMsg { min-height: 24px; font-weight: bold; }
+  header { position: sticky; top: 0; z-index: 3; background: #fff; border-bottom: 1px solid #ccc; padding: 10px 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 20px; margin: 0; flex: 1; }
+  main { padding: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stat { background: #fff; border: 1px solid #ccc; border-radius: 10px; padding: 10px 14px; }
+  .stat .v { font-size: 28px; font-weight: bold; }
+  .filters { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .tablewrap { overflow-x: auto; background: #fff; border: 1px solid #ccc; border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border-bottom: 1px solid #ddd; padding: 6px 6px; text-align: center; white-space: nowrap; }
+  th { background: #eef1f5; position: sticky; top: 0; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover td { background: #f3f7ff; }
+  td.ok { background: #c8f0c8 !important; }
+  td.no { background: #ffd2cc !important; }
+  td.na { background: #fff; }
+  .st-done { background: #c8f0c8; padding: 2px 8px; border-radius: 10px; }
+  .st-doing { background: #ffe08a; padding: 2px 8px; border-radius: 10px; }
+  .st-none { background: #e6e6e6; padding: 2px 8px; border-radius: 10px; }
+  tfoot td { background: #eef1f5; font-weight: bold; }
+  #detail { position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 100%); background: #fff; border-left: 2px solid #333; z-index: 5; overflow-y: auto; padding: 18px; box-shadow: -4px 0 16px rgba(0,0,0,.15); }
+  #detail h2 { margin: 0 0 6px; }
+  .qbox { border: 1px solid #ccc; border-radius: 8px; margin: 10px 0; }
+  .qbox .h { padding: 6px 10px; font-weight: bold; display: flex; justify-content: space-between; }
+  .qbox.ok .h { background: #c8f0c8; }
+  .qbox.no .h { background: #ffd2cc; }
+  .qbox.empty .h { background: #e6e6e6; }
+  .qbox pre { margin: 0; padding: 10px; font-family: Menlo, Consolas, monospace; font-size: 14px; white-space: pre-wrap; background: #fafafa; border-top: 1px solid #ddd; }
+</style>
+</head>
+<body>
+
+<div id="login" class="card">
+  <h2>教師後台</h2>
+  <p>Python 程式實作測驗</p>
+  <label>密碼</label>
+  <input id="pw" type="password" autocomplete="current-password">
+  <div id="loginMsg"></div>
+  <button class="primary" id="loginBtn">登入</button>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1>教師後台｜Python 第 1～4 章程式實作測驗</h1>
+    <span id="updated"></span>
+    <label><input type="checkbox" id="auto" checked> 每 30 秒自動更新</label>
+    <button id="refresh">重新整理</button>
+    <button id="csv">下載成績 CSV</button>
+    <button id="logout">登出</button>
+  </header>
+  <main>
+    <div class="stats">
+      <div class="stat">已交卷<div class="v" id="sDone">0</div></div>
+      <div class="stat">作答中<div class="v" id="sDoing">0</div></div>
+      <div class="stat">未開始<div class="v" id="sNone">0</div></div>
+      <div class="stat">平均分數<div class="v" id="sAvg">-</div></div>
+      <div class="stat">最高分<div class="v" id="sMax">-</div></div>
+      <div class="stat">最低分<div class="v" id="sMin">-</div></div>
+    </div>
+    <div class="filters">
+      <label>班級 <select id="fCls"><option value="">全部</option></select></label>
+      <label>狀態 <select id="fSt"><option value="">全部</option><option>已交卷</option><option>作答中</option><option>未交卷</option></select></label>
+      <label>排序 <select id="fSort"><option value="seat">班級座號</option><option value="score">分數高→低</option><option value="time">交卷時間</option></select></label>
+      <span>點任一位學生可看他每一題的程式碼。</span>
+    </div>
+    <div class="tablewrap"><table id="tbl"></table></div>
+  </main>
+</div>
+
+<div id="detail" class="hidden"></div>
+
+<script src="config.js"></script>
+<script src="questions.js"></script>
+<script>
+(() => {
+  const API = window.EXAM_CONFIG.APPS_SCRIPT_URL;
+  const QS = window.QUESTIONS;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let PW = sessionStorage.getItem('pyexam_t_pw') || '';
+  let DATA = null, timer = null, openKey = null;
+
+  async function fetchData(pw) {
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'results', pw }) });
+    return r.json();
+  }
+  async function login() {
+    const pw = $('pw').value.trim();
+    $('loginMsg').textContent = '登入中…';
+    try {
+      const d = await fetchData(pw);
+      if (!d.ok) { $('loginMsg').textContent = d.error || '登入失敗'; return; }
+      PW = pw; sessionStorage.setItem('pyexam_t_pw', pw);
+      start(d);
+    } catch (e) { $('loginMsg').textContent = '連線失敗，請稍後再試'; }
+  }
+  $('loginBtn').onclick = login;
+  $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
+  $('logout').onclick = () => { sessionStorage.removeItem('pyexam_t_pw'); location.reload(); };
+
+  function start(d) {
+    $('login').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    show(d);
+    clearInterval(timer);
+    timer = setInterval(() => { if ($('auto').checked) refresh(); }, 30000);
+  }
+  async function refresh() {
+    $('updated').textContent = '更新中…';
+    try {
+      const d = await fetchData(PW);
+      if (!d.ok) { $('updated').textContent = d.error; return; }
+      show(d);
+    } catch (e) { $('updated').textContent = '更新失敗，稍後自動重試'; }
+  }
+  $('refresh').onclick = refresh;
+  ['fCls', 'fSt', 'fSort'].forEach((id) => $(id).onchange = () => render());
+
+  function show(d) {
+    DATA = d;
+    $('updated').textContent = '更新時間 ' + d.now.slice(11);
+    const classes = [...new Set(d.students.map((s) => s.cls))];
+    const cur = $('fCls').value;
+    $('fCls').innerHTML = '<option value="">全部</option>' + classes.map((c) => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('');
+    render();
+    if (openKey) openDetail(openKey);
+  }
+
+  const keyOf = (s) => s.cls + '|' + s.name;
+  const right = (s) => s.q.filter((v) => v > 0).length;
+
+  function render() {
+    const all = DATA.students;
+    const done = all.filter((s) => s.status === '已交卷');
+    $('sDone').textContent = `${done.length} / ${all.length}`;
+    $('sDoing').textContent = all.filter((s) => s.status === '作答中').length;
+    $('sNone').textContent = all.filter((s) => s.status === '未交卷').length;
+    const sc = done.map((s) => s.score);
+    $('sAvg').textContent = sc.length ? (sc.reduce((a, b) => a + b, 0) / sc.length).toFixed(1) : '-';
+    $('sMax').textContent = sc.length ? Math.max(...sc) : '-';
+    $('sMin').textContent = sc.length ? Math.min(...sc) : '-';
+
+    let rows = all.filter((s) => (!$('fCls').value || s.cls === $('fCls').value) && (!$('fSt').value || s.status === $('fSt').value));
+    const sort = $('fSort').value;
+    if (sort === 'score') rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+    else if (sort === 'time') rows.sort((a, b) => (a.submittedAt || '9').localeCompare(b.submittedAt || '9'));
+    else rows.sort((a, b) => a.cls.localeCompare(b.cls) || (+a.seat - +b.seat));
+
+    const n = DATA.nq;
+    const head = '<thead><tr><th>班級</th><th>座號</th><th>姓名</th><th>狀態</th><th>總分</th><th>答對</th><th>交卷時間</th><th>用時(分)</th>' +
+      Array.from({ length: n }, (_, i) => `<th title="${esc(QS[i] ? QS[i].title : '')}">${i + 1}</th>`).join('') + '</tr></thead>';
+    const body = rows.map((s) => {
+      const st = s.status === '已交卷' ? '<span class="st-done">已交卷</span>' : s.status === '作答中' ? `<span class="st-doing">${esc(s.statusText)}</span>` : '<span class="st-none">未交卷</span>';
+      const cells = s.q.map((v) => v == null ? '<td class="na"></td>' : `<td class="${v > 0 ? 'ok' : 'no'}">${v > 0 ? '✔' : '✘'}</td>`).join('');
+      return `<tr data-k="${esc(keyOf(s))}"><td>${esc(s.cls)}</td><td>${esc(s.seat)}</td><td>${esc(s.name)}</td><td>${st}</td>
+        <td><b>${s.score ?? ''}</b></td><td>${s.status === '已交卷' ? right(s) + ' / ' + n : ''}</td><td>${esc(s.submittedAt.slice(5))}</td><td>${s.durationMin ?? ''}</td>${cells}</tr>`;
+    }).join('');
+    const doneRows = rows.filter((s) => s.status === '已交卷');
+    const rate = Array.from({ length: n }, (_, i) => {
+      if (!doneRows.length) return '<td></td>';
+      const c = doneRows.filter((s) => s.q[i] > 0).length;
+      return `<td>${Math.round(c / doneRows.length * 100)}%</td>`;
+    }).join('');
+    const foot = `<tfoot><tr><td colspan="8">各題答對率（已交卷 ${doneRows.length} 人）</td>${rate}</tr></tfoot>`;
+    $('tbl').innerHTML = head + '<tbody>' + body + '</tbody>' + foot;
+  }
+  $('tbl').onclick = (e) => { const tr = e.target.closest('tbody tr'); if (tr) openDetail(tr.dataset.k); };
+
+  function openDetail(k) {
+    const s = DATA.students.find((x) => keyOf(x) === k);
+    if (!s) return;
+    openKey = k;
+    const L = s.log;
+    let html = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <h2>${esc(s.cls)} 班 ${esc(s.seat)} 號 ${esc(s.name)}</h2><button id="closeD">關閉 ✕</button></div>
+      <div>狀態：${esc(s.statusText)}　${s.status === '已交卷' ? `總分 <b>${s.score}</b>（答對 ${right(s)} / ${DATA.nq} 題）　交卷 ${esc(s.submittedAt)}　用時 ${s.durationMin} 分${s.auto ? '（時間到自動交卷）' : ''}` : ''}</div>`;
+    if (!L) html += '<p>還沒有作答紀錄。</p>';
+    else {
+      html += QS.map((q, i) => {
+        const code = L.codes[i] || '';
+        const blank = !code.trim() || code === q.starter;
+        const cls = blank ? 'empty' : (s.q[i] > 0 ? 'ok' : 'no');
+        const res = blank ? '未作答' : (s.q[i] > 0 ? '✔ 答對' : '✘ 答錯') + `（通過測資 ${esc(L.pass[i])}）`;
+        return `<div class="qbox ${cls}"><div class="h"><span>第 ${q.no} 題　${esc(q.title)}（第 ${q.ch} 章）</span><span>${res}</span></div>
+          ${blank ? '' : `<pre>${esc(code)}</pre>`}</div>`;
+      }).join('');
+    }
+    $('detail').innerHTML = html;
+    $('detail').classList.remove('hidden');
+    $('closeD').onclick = () => { $('detail').classList.add('hidden'); openKey = null; };
+  }
+
+  $('csv').onclick = () => {
+    const n = DATA.nq;
+    const head = ['班級', '座號', '姓名', '狀態', '總分', '答對題數', '交卷時間', '用時(分)'].concat(Array.from({ length: n }, (_, i) => '第' + (i + 1) + '題'));
+    const lines = [head].concat(DATA.students.map((s) => [s.cls, s.seat, s.name, s.status, s.score ?? '', s.status === '已交卷' ? right(s) : '', s.submittedAt, s.durationMin ?? '']
+      .concat(s.q.map((v) => v ?? ''))));
+    const csv = '﻿' + lines.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'Python考試成績.csv';
+    a.click();
+  };
+
+  if (PW) fetchData(PW).then((d) => d.ok ? start(d) : sessionStorage.removeItem('pyexam_t_pw')).catch(() => {});
+})();
+</script>
+</body>
+</html>

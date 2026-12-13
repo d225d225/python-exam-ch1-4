@@ -105,6 +105,9 @@
     S = { stu, start: Date.now(), codes: {}, status: {}, cur: 0, submitted: false };
     QS.forEach((q) => { S.codes[q.no] = q.starter || ''; });
     save();
+    if (CFG.APPS_SCRIPT_URL) { // 通知老師後台：這位同學開始作答（失敗不影響考試）
+      fetch(CFG.APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'start', cls: stu.cls, seat: stu.seat, name: stu.name, startedAt: new Date(S.start).toISOString() }) }).catch(() => {});
+    }
     enterExam();
   };
 
