@@ -58,31 +58,49 @@
   $('qnText').textContent = N;
   document.title = CFG.TITLE;
 
-  async function loadStudents() {
-    const sel = $('stuSel');
-    if (!CFG.APPS_SCRIPT_URL) return manual();
-    try {
-      const r = await fetch(CFG.APPS_SCRIPT_URL + '?action=students');
-      const d = await r.json();
-      sel.innerHTML = '<option value="">— 請選擇 —</option>' + d.students.map((s, i) =>
-        `<option value="${i}">${esc(s.cls)} 班 ${esc(s.seat)} 號 ${esc(s.name)}</option>`).join('');
-      sel.onchange = () => { $('startBtn').disabled = !sel.value; };
-      sel._list = d.students;
-    } catch (e) {
-      manual();
-    }
+  // 輸入班級、座號 → 向 Apps Script 查姓名（名單不放在公開網頁）
+  let found = null, lookTimer = null, lookSeq = 0;
+  const cleanNum = (v) => v.trim().replace(/^0+(?=\d)/, '');
+  function setFound(stu, msg) {
+    found = stu;
+    $('mName').value = stu ? stu.name : '';
+    $('nameMsg').innerHTML = msg || '';
+    $('startBtn').disabled = !stu;
   }
-  function manual() {
-    $('pickBox').classList.add('hidden');
-    $('manualBox').classList.remove('hidden');
-    const chk = () => { $('startBtn').disabled = !($('mCls').value.trim() && $('mSeat').value.trim() && $('mName').value.trim()); };
-    ['mCls', 'mSeat', 'mName'].forEach((id) => $(id).addEventListener('input', chk));
+  function initLogin() {
+    const manualMode = !CFG.APPS_SCRIPT_URL;
+    if (manualMode) { // 尚未設定後端：姓名改為自己輸入
+      $('mName').readOnly = false; $('mName').tabIndex = 0; $('mName').placeholder = '請輸入姓名';
+    }
+    const onChange = () => {
+      const cls = cleanNum($('mCls').value), seat = cleanNum($('mSeat').value);
+      if (manualMode) {
+        const name = $('mName').value.trim();
+        found = cls && seat && name ? { cls, seat, name } : null;
+        $('startBtn').disabled = !found;
+        return;
+      }
+      clearTimeout(lookTimer);
+      if (!cls || !seat) return setFound(null, '');
+      setFound(null, '查詢中…');
+      const my = ++lookSeq;
+      lookTimer = setTimeout(async () => {
+        try {
+          const r = await fetch(`${CFG.APPS_SCRIPT_URL}?action=lookup&cls=${encodeURIComponent(cls)}&seat=${encodeURIComponent(seat)}`);
+          const d = await r.json();
+          if (my !== lookSeq) return;
+          if (d.name) setFound({ cls, seat, name: d.name }, '請確認姓名是不是你，正確再按「開始考試」。');
+          else setFound(null, '<b>查無此班級座號，請再確認，或舉手問老師。</b>');
+        } catch (e) {
+          if (my === lookSeq) setFound(null, '<b>連線失敗，請確認網路後重新輸入。</b>');
+        }
+      }, 400);
+    };
+    ['mCls', 'mSeat', 'mName'].forEach((id) => $(id).addEventListener('input', onChange));
   }
   $('startBtn').onclick = () => {
-    let stu;
-    const sel = $('stuSel');
-    if (sel._list && sel.value) stu = sel._list[+sel.value];
-    else stu = { cls: $('mCls').value.trim(), seat: $('mSeat').value.trim(), name: $('mName').value.trim() };
+    const stu = found;
+    if (!stu) return;
     if (!confirm(`確認你是「${stu.cls} 班 ${stu.seat} 號 ${stu.name}」？\n按確定後開始計時 ${CFG.DURATION_MIN} 分鐘。`)) return;
     S = { stu, start: Date.now(), codes: {}, status: {}, cur: 0, submitted: false };
     QS.forEach((q) => { S.codes[q.no] = q.starter || ''; });
@@ -302,5 +320,5 @@
   window.addEventListener('beforeunload', (e) => { if (S && !S.submitted) { e.preventDefault(); e.returnValue = ''; } });
   if (S && S.submitted) { showDone(); send(); }
   else if (S) { Runner.start(); enterExam(); }
-  else { Runner.start(); loadStudents(); }
+  else { Runner.start(); initLogin(); }
 })();

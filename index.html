@@ -17,6 +17,7 @@
   /* 登入 */
   #login { max-width: 560px; margin: 60px auto; }
   #login h1 { font-size: 24px; margin: 0 0 8px; }
+  #login input[readonly] { background: #f0f0f0; font-weight: bold; }
   #login select, #login input { font: inherit; color: #000; padding: 8px; width: 100%; margin: 6px 0 14px; border: 1px solid #333; border-radius: 6px; }
   #login ul { padding-left: 20px; line-height: 1.8; }
   .row3 { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; }
@@ -68,17 +69,12 @@
 <div id="login" class="card">
   <h1 id="examTitle">Python 程式實作測驗</h1>
   <p>考試時間 <b id="durText">50</b> 分鐘，共 <b id="qnText">24</b> 題，每題 5 分，系統自動批改。</p>
-  <div id="pickBox">
-    <label>選擇你的名字</label>
-    <select id="stuSel"><option value="">名單載入中…</option></select>
+  <div class="row3">
+    <div><label>班級</label><input id="mCls" inputmode="numeric" placeholder="例：101" autocomplete="off"></div>
+    <div><label>座號</label><input id="mSeat" inputmode="numeric" placeholder="例：1" autocomplete="off"></div>
+    <div><label>姓名</label><input id="mName" readonly placeholder="輸入班級座號後自動出現" tabindex="-1"></div>
   </div>
-  <div id="manualBox" class="hidden">
-    <div class="row3">
-      <div><label>班級</label><input id="mCls" placeholder="101"></div>
-      <div><label>座號</label><input id="mSeat" placeholder="1"></div>
-      <div><label>姓名</label><input id="mName"></div>
-    </div>
-  </div>
+  <div id="nameMsg" style="min-height:24px;margin-bottom:8px"></div>
   <button class="primary" id="startBtn" disabled>開始考試（開始計時）</button>
   <h3>作答須知</h3>
   <ul>
