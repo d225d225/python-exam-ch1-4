@@ -67,7 +67,7 @@
 <!-- 登入 -->
 <div id="login" class="card">
   <h1 id="examTitle">Python 程式實作測驗</h1>
-  <p>考試時間 <b id="durText">50</b> 分鐘，共 32 題，系統自動批改。</p>
+  <p>考試時間 <b id="durText">50</b> 分鐘，共 <b id="qnText">24</b> 題，每題 5 分，系統自動批改。</p>
   <div id="pickBox">
     <label>選擇你的名字</label>
     <select id="stuSel"><option value="">名單載入中…</option></select>
@@ -83,7 +83,8 @@
   <h3>作答須知</h3>
   <ul>
     <li>每題寫一個完整的程式，按「執行範例測試」可先檢查答案是否正確。</li>
-    <li>按「交卷」後，系統會用<b>更多組測資</b>批改，每題依通過的測資比例給分。</li>
+    <li>按「交卷」後，系統會用<b>更多組測資</b>批改，<b>全部測資都通過才算答對</b>，答對一題得 5 分。</li>
+    <li>交卷後馬上可以看到自己的分數和每一題的對錯。</li>
     <li><b>輸出要和題目規定完全一樣</b>（空格、標點、大小寫都算）。行尾多出的空白不影響。</li>
     <li>input() 括號內的提示文字可寫可不寫，系統會自動忽略；但<b>不要用 print() 印出提示文字</b>。</li>
     <li>程式會自動儲存，不小心重新整理網頁也不會遺失，時間照算。</li>
@@ -130,7 +131,7 @@
 <div id="done" class="card hidden">
   <h1>已交卷</h1>
   <div id="doneWho"></div>
-  <div>總分：<span id="bigscore">0</span> 分</div>
+  <div>總分：<span id="bigscore">0</span> 分　（答對 <b id="rightCnt">0</b> / <b id="totalCnt">0</b> 題）</div>
   <div id="sendStatus" style="margin:10px 0"></div>
   <div class="btns">
     <button id="resendBtn" class="hidden">重新上傳成績</button>

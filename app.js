@@ -2,7 +2,7 @@
   const CFG = window.EXAM_CONFIG;
   const QS = window.QUESTIONS;
   const N = QS.length;
-  const PER = 100 / N;
+  const PER = 5; // 答對一題 5 分（全部測資通過才算答對）
   const KEY = 'pyexam_ch1_4_v1';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -55,6 +55,7 @@
   // ───────── 登入 ─────────
   $('examTitle').textContent = CFG.TITLE;
   $('durText').textContent = CFG.DURATION_MIN;
+  $('qnText').textContent = N;
   document.title = CFG.TITLE;
 
   async function loadStudents() {
@@ -229,10 +230,10 @@
           if (!r.timeout && norm(r.out) === t.out) pass++;
         }
       }
-      detail.push({ no: q.no, ch: q.ch, title: q.title, pass, total: q.tests.length, score: Math.round(PER * pass / q.tests.length * 100) / 100 });
+      detail.push({ no: q.no, ch: q.ch, title: q.title, pass, total: q.tests.length, score: pass === q.tests.length ? PER : 0 });
       ov.textContent = `批改中… 第 ${q.no} / ${N} 題`;
     }
-    const score = Math.round(detail.reduce((s, d) => s + PER * d.pass / d.total, 0) * 10) / 10;
+    const score = detail.reduce((s, d) => s + d.score, 0);
     S.submitted = true;
     S.result = { score, detail, submittedAt: Date.now(), auto };
     S.sent = false;
@@ -290,9 +291,11 @@
     $('done').classList.remove('hidden');
     $('doneWho').textContent = `${S.stu.cls} 班 ${S.stu.seat} 號 ${S.stu.name}`;
     $('bigscore').textContent = S.result.score;
-    $('scoreTable').innerHTML = '<tr><th>題號</th><th>章</th><th>題目</th><th>通過測資</th><th>得分</th></tr>' +
+    $('rightCnt').textContent = S.result.detail.filter((d) => d.score > 0).length;
+    $('totalCnt').textContent = S.result.detail.length;
+    $('scoreTable').innerHTML = '<tr><th>題號</th><th>章</th><th>題目</th><th>通過測資</th><th>結果</th><th>得分</th></tr>' +
       S.result.detail.map((d) => `<tr class="${d.pass === d.total ? 'full' : d.pass === 0 ? 'zero' : ''}">
-        <td>${d.no}</td><td>${d.ch}</td><td>${esc(d.title)}</td><td>${d.pass} / ${d.total}</td><td>${d.score.toFixed(2)}</td></tr>`).join('');
+        <td>${d.no}</td><td>${d.ch}</td><td>${esc(d.title)}</td><td>${d.pass} / ${d.total}</td><td>${d.score > 0 ? '✔ 答對' : '✘ 答錯'}</td><td>${d.score}</td></tr>`).join('');
   }
 
   // ───────── 啟動 ─────────
