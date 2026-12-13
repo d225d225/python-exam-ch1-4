@@ -11,6 +11,8 @@
   button, input, select { font: inherit; color: #000; }
   button { cursor: pointer; border: 1px solid #333; background: #fff; border-radius: 6px; padding: 6px 14px; }
   button.primary { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+  button.danger { background: #d93025; color: #fff; border-color: #d93025; }
+  .delbox { margin: 16px 0 6px; padding: 12px; border: 1px solid #d93025; border-radius: 8px; background: #fff6f5; }
   .hidden { display: none !important; }
   .card { background: #fff; border: 1px solid #ccc; border-radius: 10px; padding: 18px; }
   #login { max-width: 420px; margin: 80px auto; }
@@ -203,9 +205,33 @@
           ${blank ? '' : `<pre>${esc(code)}</pre>`}</div>`;
       }).join('');
     }
+    if (s.status !== '未交卷' || L) {
+      html += `<div class="delbox"><b>刪除這位學生的作答資料</b><br>
+        會刪掉他所有的作答紀錄與分數，成績總表恢復成「未交卷」（測試帳號會整列移除）。刪除後無法復原。<br>
+        <button class="danger" id="delStu" style="margin-top:8px">🗑 刪除 ${esc(s.name)} 的作答資料</button>
+        <span id="delMsg" style="margin-left:10px;font-weight:bold"></span></div>`;
+    }
     $('detail').innerHTML = html;
     $('detail').classList.remove('hidden');
     $('closeD').onclick = () => { $('detail').classList.add('hidden'); openKey = null; };
+    if ($('delStu')) $('delStu').onclick = () => resetStudent(s);
+  }
+
+  async function resetStudent(s) {
+    if (!confirm(`確定要刪除「${s.cls} 班 ${s.seat} 號 ${s.name}」的所有作答資料與分數嗎？\n刪除後無法復原。`)) return;
+    $('delStu').disabled = true;
+    $('delMsg').textContent = '刪除中…';
+    try {
+      const r = await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'reset', pw: PW, cls: s.cls, name: s.name }) });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error || '刪除失敗');
+      $('detail').classList.add('hidden'); openKey = null;
+      await refresh();
+      alert(`已刪除 ${s.name} 的作答資料。\n如果他要在同一台電腦重考，請在那台電腦的交卷畫面按「下一位同學」（確認碼 0000）。`);
+    } catch (e) {
+      $('delMsg').textContent = '✘ ' + e.message;
+      $('delStu').disabled = false;
+    }
   }
 
   $('csv').onclick = () => {
